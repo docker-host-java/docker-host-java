@@ -132,7 +132,8 @@ public class TlsCerts {
                         + " expected PKCS#8 PRIVATE KEY or PKCS#1 RSA PRIVATE KEY");
     }
 
-    /** PKCS#8 바이트를 RSA 또는 EC PrivateKey로 만든다. */
+    /** PKCS#8 바이트를 RSA 또는 EC PrivateKey로 만든다.
+     * Public-Key Cryptography Standards, 공개 키 암호 표준 */
     private static PrivateKey pkcs8(byte[] encoded) throws GeneralSecurityException {
         PKCS8EncodedKeySpec spec = new PKCS8EncodedKeySpec(encoded);
         try {
