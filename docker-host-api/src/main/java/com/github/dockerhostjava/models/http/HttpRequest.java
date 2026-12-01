@@ -85,6 +85,9 @@ public record HttpRequest(
         if (path == null || path.isBlank()) {
             throw new IllegalArgumentException("http request path is missing");
         }
+        if (!path.startsWith("/")) {
+            throw new IllegalArgumentException("http request path must start with '/': path=" + path);
+        }
         headers = headers == null ? Map.of() : Map.copyOf(headers);
     }
 }
