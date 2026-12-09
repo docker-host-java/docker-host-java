@@ -1,4 +1,4 @@
-package com.github.dockerhostjava.connection.SshConnection.logic;
+package com.github.dockerhostjava.connection.SshConnection.logic.verify;
 
 import com.github.dockerhostjava.host.SshHostObject;
 

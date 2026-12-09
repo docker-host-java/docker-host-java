@@ -1,5 +1,6 @@
-package com.github.dockerhostjava.connection.SshConnection.logic;
+package com.github.dockerhostjava.connection.SshConnection.logic.verify.auth;
 
+import com.github.dockerhostjava.connection.SshConnection.logic.KeyFileLoader;
 import com.github.dockerhostjava.host.SshHostObject;
 
 import java.nio.file.Files;

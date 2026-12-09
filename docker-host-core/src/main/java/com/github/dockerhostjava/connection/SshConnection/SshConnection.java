@@ -1,9 +1,9 @@
 package com.github.dockerhostjava.connection.SshConnection;
 
 import com.github.dockerhostjava.connection.SshConnection.logic.AuthenticatedSession;
-import com.github.dockerhostjava.connection.SshConnection.logic.SshAddressValidator;
-import com.github.dockerhostjava.connection.SshConnection.logic.SshAuthValidator;
-import com.github.dockerhostjava.connection.SshConnection.logic.SshAuthenticator;
+import com.github.dockerhostjava.connection.SshConnection.logic.verify.SshAddressValidator;
+import com.github.dockerhostjava.connection.SshConnection.logic.verify.auth.SshAuthValidator;
+import com.github.dockerhostjava.connection.SshConnection.logic.verify.auth.SshAuthenticator;
 import com.github.dockerhostjava.host.SshHostObject;
 import org.apache.sshd.client.SshClient;
 import org.apache.sshd.client.session.ClientSession;
