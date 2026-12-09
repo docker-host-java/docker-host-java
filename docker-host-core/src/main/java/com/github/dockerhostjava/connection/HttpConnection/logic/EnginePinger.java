@@ -16,6 +16,7 @@ public final class EnginePinger {
     public static void ping(HttpClient client, URI address, Duration timeout) {
         URI pingUri = address.resolve("/_ping");
         HttpRequest request = HttpRequest.newBuilder(pingUri)
+                .version(HttpClient.Version.HTTP_1_1)
                 .timeout(timeout)
                 .GET()
                 .build();

@@ -2,14 +2,15 @@ package com.github.dockerhostjava.connection;
 
 import com.github.dockerhostjava.connection.HttpConnection.HttpConnection;
 import com.github.dockerhostjava.host.HttpHostObject;
+import com.github.dockerhostjava.models.http.HttpMethod;
+import com.github.dockerhostjava.models.http.HttpRequest;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -78,8 +79,113 @@ class ConnectionTest {
         HttpHostObject host = new HttpHostObject().host("127.0.0.1").port(2375);
         IllegalStateException error = assertThrows(
                 IllegalStateException.class,
-                () -> host.command(List.of("docker ps")));
+                () -> host.command(new HttpRequest(HttpMethod.GET, "/containers/json", Map.of(), null)));
         assertTrue(error.getMessage().contains("docker engine is not connected"));
+    }
+
+    @Test
+    void commandSendsHttpRequestToTheEngine() throws IOException {
+        Captured captured = new Captured();
+        HttpServer server = engine(captured, 200, "[]");
+        server.start();
+        try {
+            HttpHostObject host = host(server).connect();
+            Optional<String> body = host.command(
+                    new HttpRequest(HttpMethod.GET, "/containers/json", Map.of("Accept", "application/json"), null));
+            assertEquals(Optional.of("[]"), body);
+            assertEquals("GET", captured.method);
+            assertEquals("/containers/json", captured.path);
+            assertEquals(null, captured.query);
+            assertEquals("application/json", captured.accept);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void commandForwardsQueryStringInPath() throws IOException {
+        Captured captured = new Captured();
+        HttpServer server = engine(captured, 200, "[]");
+        server.start();
+        try {
+            HttpHostObject host = host(server).connect();
+            host.command(new HttpRequest(HttpMethod.GET, "/containers/json?all=true", Map.of(), null));
+            assertEquals("/containers/json", captured.path);
+            assertEquals("all=true", captured.query);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void commandSendsPostBodyBytesAsIs() throws IOException {
+        Captured captured = new Captured();
+        HttpServer server = engine(captured, 201, "{\"Id\":\"abc\"}");
+        server.start();
+        try {
+            HttpHostObject host = host(server).connect();
+            byte[] body = "{\"Image\":\"nginx:latest\"}".getBytes(StandardCharsets.UTF_8);
+            Optional<String> response = host.command(new HttpRequest(
+                    HttpMethod.POST,
+                    "/containers/create",
+                    Map.of("Content-Type", "application/json"),
+                    body));
+            assertEquals(Optional.of("{\"Id\":\"abc\"}"), response);
+            assertEquals("POST", captured.method);
+            assertEquals("/containers/create", captured.path);
+            assertEquals("{\"Image\":\"nginx:latest\"}", captured.body);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void commandIgnoresRestrictedHeaders() throws IOException {
+        Captured captured = new Captured();
+        HttpServer server = engine(captured, 200, "[]");
+        server.start();
+        try {
+            HttpHostObject host = host(server).connect();
+            host.command(new HttpRequest(
+                    HttpMethod.GET,
+                    "/containers/json",
+                    Map.of("Host", "attacker", "Content-Length", "999", "Accept", "application/json"),
+                    null));
+            assertEquals("application/json", captured.accept);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void commandAcceptsNotModifiedFromEngine() throws IOException {
+        Captured captured = new Captured();
+        HttpServer server = engine(captured, 304, "");
+        server.start();
+        try {
+            HttpHostObject host = host(server).connect();
+            Optional<String> body = host.command(
+                    new HttpRequest(HttpMethod.POST, "/containers/create", Map.of(), null));
+            assertEquals(Optional.of(""), body);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void commandFailsWhenEngineReturnsClientError() throws IOException {
+        Captured captured = new Captured();
+        HttpServer server = engine(captured, 404, "no such container");
+        server.start();
+        try {
+            HttpHostObject host = host(server).connect();
+            IllegalStateException error = assertThrows(
+                    IllegalStateException.class,
+                    () -> host.command(new HttpRequest(HttpMethod.GET, "/containers/json", Map.of(), null)));
+            assertTrue(error.getMessage().contains("status=404"));
+        } finally {
+            server.stop(0);
+        }
     }
 
     @Test
@@ -94,70 +200,13 @@ class ConnectionTest {
             HttpConnection before = host.connection();
             HttpConnection after = host.reconnect("127.0.0.1", second.getAddress().getPort()).orElseThrow();
             assertNotSame(before, after);
-            assertEquals(Optional.of(List.of("[]")), host.command(List.of("docker ps")));
+            assertEquals(
+                    Optional.of("[]"),
+                    host.command(new HttpRequest(HttpMethod.GET, "/containers/json", Map.of(), null)));
             assertEquals("/containers/json", captured.path);
         } finally {
             first.stop(0);
             second.stop(0);
-        }
-    }
-
-    @Test
-    void commandSendsDockerPsToTheEngine() throws IOException {
-        Captured captured = new Captured();
-        HttpServer server = engine(captured, 200, "[]");
-        server.start();
-        try {
-            HttpHostObject host = host(server).connect();
-            Optional<?> body = host.command(List.of("docker ps"));
-            assertEquals(Optional.of(List.of("[]")), body);
-            assertEquals("GET", captured.method);
-            assertEquals("/containers/json", captured.path);
-            assertEquals(null, captured.query);
-        } finally {
-            server.stop(0);
-        }
-    }
-
-    @Test
-    void commandSendsDockerPsAllToTheEngine() throws IOException {
-        Captured captured = new Captured();
-        HttpServer server = engine(captured, 200, "[]");
-        server.start();
-        try {
-            HttpHostObject host = host(server).connect();
-            Optional<?> body = host.command(List.of("docker ps", "docker ps -a"));
-            assertEquals(Optional.of(List.of("[]", "[]")), body);
-            assertEquals("/containers/json", captured.path);
-            assertEquals(2, captured.queries.size());
-            assertEquals(null, captured.queries.get(0));
-            assertEquals("all=true", captured.queries.get(1));
-        } finally {
-            server.stop(0);
-        }
-    }
-
-    @Test
-    void commandFailsWhenTheCliIsEmpty() {
-        HttpHostObject host = new HttpHostObject().host("127.0.0.1").port(2375);
-        IllegalArgumentException error = assertThrows(
-                IllegalArgumentException.class,
-                () -> host.command(List.of()));
-        assertTrue(error.getMessage().contains("command is empty"));
-    }
-
-    @Test
-    void commandFailsWhenTheCliIsUnsupported() throws IOException {
-        HttpServer server = server("/_ping", 200, "OK");
-        server.start();
-        try {
-            HttpHostObject host = host(server).connect();
-            IllegalArgumentException error = assertThrows(
-                    IllegalArgumentException.class,
-                    () -> host.command(List.of("docker build")));
-            assertTrue(error.getMessage().contains("command is unsupported: build"));
-        } finally {
-            server.stop(0);
         }
     }
 
@@ -179,7 +228,16 @@ class ConnectionTest {
             captured.method = exchange.getRequestMethod();
             captured.path = exchange.getRequestURI().getPath();
             captured.query = exchange.getRequestURI().getRawQuery();
-            captured.queries.add(exchange.getRequestURI().getRawQuery());
+            captured.accept = exchange.getRequestHeaders().getFirst("Accept");
+            captured.body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            write(exchange, status, body);
+        });
+        server.createContext("/containers/create", exchange -> {
+            captured.method = exchange.getRequestMethod();
+            captured.path = exchange.getRequestURI().getPath();
+            captured.query = exchange.getRequestURI().getRawQuery();
+            captured.accept = exchange.getRequestHeaders().getFirst("Accept");
+            captured.body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             write(exchange, status, body);
         });
         return server;
@@ -196,6 +254,7 @@ class ConnectionTest {
         private volatile String method;
         private volatile String path;
         private volatile String query;
-        private final List<String> queries = new ArrayList<>();
+        private volatile String accept;
+        private volatile String body;
     }
 }

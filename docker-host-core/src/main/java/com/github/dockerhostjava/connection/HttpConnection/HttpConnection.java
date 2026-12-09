@@ -1,6 +1,5 @@
 package com.github.dockerhostjava.connection.HttpConnection;
 
-import com.github.dockerhostjava.connection.DockerCli.DockerCli;
 import com.github.dockerhostjava.connection.HttpConnection.logic.AddressValidator;
 import com.github.dockerhostjava.connection.HttpConnection.logic.EnginePinger;
 import com.github.dockerhostjava.connection.HttpConnection.logic.EngineRequestSender;
@@ -8,13 +7,11 @@ import com.github.dockerhostjava.connection.HttpConnection.logic.HttpClientFacto
 import com.github.dockerhostjava.connection.HttpConnection.logic.TimeoutValidator;
 import com.github.dockerhostjava.connection.TlsCerts;
 import com.github.dockerhostjava.host.HttpHostObject;
+import com.github.dockerhostjava.models.http.HttpRequest;
 
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 
 public class HttpConnection {
 
@@ -62,20 +59,17 @@ public class HttpConnection {
         EnginePinger.ping(client, address, connectTimeout);
     }
 
-    /** CLI 한 줄마다 엔진 API를 호출하고 응답 본문 목록을 반환한다. */
-    public Optional<List<String>> sendCommand(String host, int port, List<String> commands) {
+    /**
+     * HttpRequest 하나를 Docker Engine 으로 보낸다. HTTP/1.1 직렬화는 JDK HttpClient 가 수행한다.
+     * 응답 상태가 2xx 가 아니면 IllegalStateException 을 던진다.
+     */
+    public String send(HttpRequest request) {
         if (client == null) {
-            throw new IllegalStateException(
-                    "docker engine is not connected: host=" + host + " port=" + port);
+            throw new IllegalStateException("docker engine is not connected");
         }
-        AddressValidator.requireAddress(host, port);
-        if (commands == null || commands.isEmpty()) {
-            throw new IllegalArgumentException("command is empty: host=" + host + " port=" + port);
+        if (request == null) {
+            throw new IllegalArgumentException("http request is missing");
         }
-        List<String> bodies = new ArrayList<>();
-        for (String command : commands) {
-            bodies.add(EngineRequestSender.send(client, tls, host, port, DockerCli.translate(command), connectTimeout));
-        }
-        return Optional.of(bodies);
+        return EngineRequestSender.send(client, address, request, connectTimeout);
     }
 }

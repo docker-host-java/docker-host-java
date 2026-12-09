@@ -189,7 +189,7 @@ public class SshHostObject implements DockerHost {
     }
 
     /**
-     * HTTP/1.1 요청 하나를 SSH 터널을 통해 원격 Docker Engine으로 보낸다.
+     * HTTP/1.1 요청 하나를 SSH 터널을 통해 원격 Docker Engine 으로 보낸다.
      * 전송 계층 재설계 전까지는 임시 구현이다.
      */
     @Override
@@ -197,11 +197,6 @@ public class SshHostObject implements DockerHost {
         throw new UnsupportedOperationException(
                 "command(HttpRequest) is not wired to the transport yet: user=" + user
                         + " host=" + host + " port=" + port);
-    }
-
-    /** 기존 CLI 명령 목록을 받는 호출 경로. 새 command(HttpRequest)로 이행되면 제거한다. */
-    public Optional<?> command(List<String> commands) {
-        return Optional.empty();
     }
 
     /** 이름으로 컨테이너를 찾는다. */

@@ -91,22 +91,10 @@ public class HttpHostObject implements DockerHost {
         }
     }
 
-    /**
-     * HTTP/1.1 요청 하나를 이 호스트의 Docker Engine으로 보낸다.
-     * 전송 계층 재설계 전까지는 임시 구현이다.
-     */
+    /** HTTP/1.1 요청 하나를 이 호스트의 Docker Engine 으로 보낸다. */
     @Override
     public Optional<String> command(HttpRequest request) {
-        throw new UnsupportedOperationException(
-                "command(HttpRequest) is not wired to the transport yet: host=" + host + " port=" + port);
-    }
-
-    /** 기존 CLI 명령 목록을 받는 호출 경로. 새 command(HttpRequest)로 이행되면 제거한다. */
-    public Optional<?> command(List<String> commands) {
-        if (commands == null || commands.isEmpty()) {
-            throw new IllegalArgumentException("command is empty: host=" + host + " port=" + port);
-        }
-        return requireConnection().sendCommand(host, port, commands);
+        return Optional.ofNullable(requireConnection().send(request));
     }
 
     /** 연결이 없으면 먼저 연결하라는 예외를 던진다. */
