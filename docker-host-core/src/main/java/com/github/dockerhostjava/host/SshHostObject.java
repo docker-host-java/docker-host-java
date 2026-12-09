@@ -1,8 +1,11 @@
 package com.github.dockerhostjava.host;
 
 import com.github.dockerhostjava.connection.SshConnection.SshConnection;
+import com.github.dockerhostjava.models.container.ContainerInfo;
+import com.github.dockerhostjava.models.container.ContainerSummary;
 import com.github.dockerhostjava.models.host.DockerHost;
 import com.github.dockerhostjava.models.http.HttpRequest;
+import com.github.dockerhostjava.models.image.ImageSummary;
 
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -199,21 +202,21 @@ public class SshHostObject implements DockerHost {
                         + " host=" + host + " port=" + port);
     }
 
-    /** 이름으로 컨테이너를 찾는다. */
+    /** SSH 전송은 아직 준비되지 않았다. */
     @Override
-    public Optional<?> findContainersByName(String name) {
+    public Optional<List<ContainerSummary>> findContainersByName(String name) {
         return Optional.empty();
     }
 
-    /** 컨테이너 id로 컨테이너를 찾는다. */
+    /** SSH 전송은 아직 준비되지 않았다. */
     @Override
-    public Optional<?> findContainersByContainerId(String containerId) {
+    public Optional<ContainerInfo> findContainersByContainerId(String containerId) {
         return Optional.empty();
     }
 
-    /** 엔진의 이미지 목록을 조회한다. */
+    /** SSH 전송은 아직 준비되지 않았다. */
     @Override
-    public Optional<List<?>> findImages() {
+    public Optional<List<ImageSummary>> findImages() {
         return Optional.empty();
     }
 }

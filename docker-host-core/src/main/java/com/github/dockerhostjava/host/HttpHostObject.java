@@ -1,11 +1,18 @@
 package com.github.dockerhostjava.host;
 
+import com.github.dockerhostjava.api.docker.ContainerRequests;
+import com.github.dockerhostjava.api.docker.ImageRequests;
+import com.github.dockerhostjava.api.docker.JsonCodec;
 import com.github.dockerhostjava.connection.HttpConnection.HttpConnection;
 import com.github.dockerhostjava.connection.TlsCerts;
+import com.github.dockerhostjava.models.container.ContainerInfo;
+import com.github.dockerhostjava.models.container.ContainerSummary;
 import com.github.dockerhostjava.models.host.DockerHost;
 import com.github.dockerhostjava.models.http.HttpRequest;
+import com.github.dockerhostjava.models.image.ImageSummary;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class HttpHostObject implements DockerHost {
@@ -108,21 +115,37 @@ public class HttpHostObject implements DockerHost {
         return current;
     }
 
-    /** 이름으로 컨테이너를 찾는다. */
+    /** 이름 필터로 컨테이너 목록을 조회한다. 매칭 없으면 빈 리스트. */
     @Override
-    public Optional<?> findContainersByName(String name) {
-        return Optional.empty();
+    public Optional<List<ContainerSummary>> findContainersByName(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("container name is missing");
+        }
+        HttpRequest request = ContainerRequests.list(true, Map.of("name", List.of(name)));
+        String body = requireConnection().send(request);
+        return Optional.of(JsonCodec.decodeList(body, ContainerSummary.class));
     }
 
-    /** 컨테이너 id로 컨테이너를 찾는다. */
+    /** 컨테이너 id로 inspect 한다. 없으면 Optional.empty(). */
     @Override
-    public Optional<?> findContainersByContainerId(String containerId) {
-        return Optional.empty();
+    public Optional<ContainerInfo> findContainersByContainerId(String containerId) {
+        HttpRequest request = ContainerRequests.inspect(containerId);
+        try {
+            String body = requireConnection().send(request);
+            return Optional.of(JsonCodec.decode(body, ContainerInfo.class));
+        } catch (IllegalStateException e) {
+            if (e.getMessage() != null && e.getMessage().contains("status=404")) {
+                return Optional.empty();
+            }
+            throw e;
+        }
     }
 
     /** 엔진의 이미지 목록을 조회한다. */
     @Override
-    public Optional<List<?>> findImages() {
-        return Optional.empty();
+    public Optional<List<ImageSummary>> findImages() {
+        HttpRequest request = ImageRequests.list();
+        String body = requireConnection().send(request);
+        return Optional.of(JsonCodec.decodeList(body, ImageSummary.class));
     }
 }

@@ -1,6 +1,9 @@
 package com.github.dockerhostjava.models.host;
 
+import com.github.dockerhostjava.models.container.ContainerInfo;
+import com.github.dockerhostjava.models.container.ContainerSummary;
 import com.github.dockerhostjava.models.http.HttpRequest;
+import com.github.dockerhostjava.models.image.ImageSummary;
 
 import java.util.List;
 import java.util.Optional;
@@ -13,10 +16,12 @@ public interface DockerHost {
      */
     Optional<String> command(HttpRequest request);
 
-    // 컨테이너 관련
-    Optional<?> findContainersByName(String name);
-    Optional<?> findContainersByContainerId(String containerId);
+    /** 주어진 이름과 매칭되는 컨테이너 목록. 없으면 비어있는 리스트를 감싼 Optional. */
+    Optional<List<ContainerSummary>> findContainersByName(String name);
 
-    // 이미지 관련
-    Optional<List<?>> findImages();
+    /** 컨테이너 id 로 inspect. 존재하지 않으면 Optional.empty(). */
+    Optional<ContainerInfo> findContainersByContainerId(String containerId);
+
+    /** 엔진에 설치된 이미지 목록. */
+    Optional<List<ImageSummary>> findImages();
 }
